@@ -32,14 +32,14 @@ type ScyllaDBL r = (scylla :: Client | r)
 
 -- | Create a ScyllaDB layer that provides Client as a service
 -- | Requires ScyllaDBConfig in context
-scyllaLayer :: forall r. OmLayer (scyllaConfig :: ScyllaDBConfig | r) (ScyllaDBL ()) ()
+scyllaLayer :: forall r. OmLayer (scyllaConfig :: ScyllaDBConfig | r) () { scylla :: Client }
 scyllaLayer = makeLayer do
   { scyllaConfig } <- Om.ask
   client <- liftEffect $ Scylla.createClient scyllaConfig
   liftAff $ Scylla.connect client
   healthy <- liftAff $ Scylla.ping client
   liftEffect $ Console.log $
-    "🗄️  ScyllaDB connected: " <> show (scyllaConfig.localDataCenter)
+    "ScyllaDB connected: " <> show (scyllaConfig.localDataCenter)
   liftEffect $ Console.log $
     "   Keyspace: " <> show scyllaConfig.keyspace <> " (healthy: " <> show healthy <> ")"
   pure { scylla: client }
@@ -49,13 +49,13 @@ scyllaLayer = makeLayer do
 scyllaLayer'
   :: forall r
    . ScyllaDBConfig
-  -> OmLayer r (ScyllaDBL ()) ()
+  -> OmLayer r () { scylla :: Client }
 scyllaLayer' config = makeLayer do
   client <- liftEffect $ Scylla.createClient config
   liftAff $ Scylla.connect client
   healthy <- liftAff $ Scylla.ping client
   liftEffect $ Console.log $
-    "🗄️  ScyllaDB connected: " <> show config.localDataCenter
+    "ScyllaDB connected: " <> show config.localDataCenter
   liftEffect $ Console.log $
     "   Keyspace: " <> show config.keyspace <> " (healthy: " <> show healthy <> ")"
   pure { scylla: client }
